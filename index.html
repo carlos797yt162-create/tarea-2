@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cartograma Dinámico - Capas Terrestres de Venezuela</title>
+    <style>
+        :root {
+            --bg-space: #030712;
+            --text-main: #ffffff;
+            --text-muted: #9ca3af;
+            --accent-blue: #38bdf8;
+            --card-bg: rgba(15, 23, 42, 0.75);
+            --border-glow: rgba(56, 189, 248, 0.2);
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-space);
+            background-image: radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 40px), radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 30px), radial-gradient(white, rgba(255,255,255,.1) 2px, transparent 40px);
+            background-size: 550px 550px, 350px 350px, 250px 250px;
+            background-position: 0 0, 40px 60px, 130px 270px;
+            color: var(--text-main);
+            margin: 0; padding: 30px; min-height: 100vh;
+            display: flex; flex-direction: column; box-sizing: border-box;
+        }
+
+        .dashboard { display: grid; grid-template-columns: 1fr 400px; gap: 30px; max-width: 1400px; width: 100%; margin: auto; }
+        
+        .header-title h1 { font-size: 2rem; font-weight: 700; margin: 0; color: var(--text-main); }
+        .header-title h1 span { color: var(--accent-blue); }
+        .header-title h2 { font-size: 1.2rem; font-weight: 400; color: var(--text-muted); margin: 5px 0 0 0; }
+
+        /* --- AQUÍ ESTÁ TU BLOQUE DE CAPAS CON INTERACCIÓN --- */
+        .map-visualization { flex-grow: 1; display: flex; justify-content: center; align-items: center; min-height: 400px; perspective: 1000px; }
+
+        .geo-block-container {
+            width: 280px; height: 350px;
+            transform-style: preserve-3d;
+            transition: transform 0.1s;
+            cursor: pointer;
+        }
+
+        .capa { width: 100%; height: 50px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white; border: 1px solid rgba(255,255,255,0.2); }
+        
+        /* Colores originales */
+        .c1 { background: #855845; } .c2 { background: #e65100; } .c3 { background: #ff9100; }
+        .c4 { background: #bf360c; } .c5 { background: #ffb300; } .c6 { background: #fffde7; color: black; }
+
+        /* --- TU MENÚ DERECHO ORIGINAL --- */
+        .right-panel { background: var(--card-bg); border: 1px solid var(--border-glow); border-radius: 16px; padding: 20px; box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5); backdrop-filter: blur(6px); display: flex; flex-direction: column; gap: 12px; }
+        .column-title { font-size: 0.9rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px; border-bottom: 1px solid var(--border-glow); padding-bottom: 8px; }
+        .layer-strip { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 8px; padding: 14px; cursor: pointer; display: flex; align-items: center; gap: 15px; width: 100%; transition: all 0.2s; }
+        .layer-strip:hover { background: rgba(56, 189, 248, 0.1); border-color: var(--accent-blue); transform: translateX(-5px); }
+        .strip-indicator { width: 12px; height: 35px; border-radius: 3px; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(3, 7, 18, 0.8); backdrop-filter: blur(8px); justify-content: center; align-items: center; z-index: 1000; }
+        .modal-content { background: #0b1329; border: 2px solid var(--accent-blue); padding: 25px; max-width: 500px; border-radius: 12px; }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard">
+        <div class="left-panel">
+            <div class="header-title">
+                <h1>CARTOGRAMA DINÁMICO DE LAS CAPAS<br>TERRESTRES DE <span>VENEZUELA</span></h1>
+                <h2>VOLUMEN GEOLÓGICO EXPANDIDO Y CAPAS EN MOVIMIENTO</h2>
+            </div>
+            
+            <div class="map-visualization">
+                <div class="geo-block-container" id="geoBlock">
+                    <div class="capa c1">1. CORTEZA</div>
+                    <div class="capa c2">2. MANTO SUP.</div>
+                    <div class="capa c3">3. ZONA TRANS.</div>
+                    <div class="capa c4">4. MANTO INF.</div>
+                    <div class="capa c5">5. NÚCLEO EXT.</div>
+                    <div class="capa c6">6. NÚCLEO INT.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="right-panel">
+            <div class="column-title">Capas de la Estructura Interna</div>
+            <button class="layer-strip" onclick="openGeomodal('corteza')"><div class="strip-indicator c1"></div><strong>1. Corteza</strong></button>
+            <button class="layer-strip" onclick="openGeomodal('manto_sup')"><div class="strip-indicator c2"></div><strong>2. Manto Superior</strong></button>
+            <button class="layer-strip" onclick="openGeomodal('transicion')"><div class="strip-indicator c3"></div><strong>3. Zona de Transición</strong></button>
+            <button class="layer-strip" onclick="openGeomodal('manto_inf')"><div class="strip-indicator c4"></div><strong>4. Manto Inferior</strong></button>
+            <button class="layer-strip" onclick="openGeomodal('nucleo_ext')"><div class="strip-indicator c5"></div><strong>5. Núcleo Externo</strong></button>
+            <button class="layer-strip" onclick="openGeomodal('nucleo_int')"><div class="strip-indicator c6"></div><strong>6. Núcleo Interno</strong></button>
+        </div>
+    </div>
+
+    <div id="geoModal" class="modal" onclick="document.getElementById('geoModal').style.display='none'">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <h3 id="modalTitle" style="color:var(--accent-blue)"></h3>
+            <p id="modalProps"></p>
+            <p id="modalVzlaContext"></p>
+        </div>
+    </div>
+
+    <script>
+        const block = document.getElementById('geoBlock');
+        // Movimiento del bloque al mover el mouse
+        document.addEventListener('mousemove', (e) => {
+            let x = (window.innerWidth / 2 - e.pageX) / 15;
+            let y = (window.innerHeight / 2 - e.pageY) / 15;
+            block.style.transform = `rotateY(${-x}deg) rotateX(${y}deg)`;
+        });
+
+        const geoData = {
+            corteza: { title: "1. Corteza", props: "Espesor: 5-70km.", vzla: "Estable al sur, fracturada al norte." },
+            manto_sup: { title: "2. Manto Superior", props: "70-660km.", vzla: "Motor tectónico." },
+            transicion: { title: "3. Zona de Transición", props: "660-900km.", vzla: "Filtro de magma." },
+            manto_inf: { title: "4. Manto Inferior", props: "900-2891km.", vzla: "Motor térmico." },
+            nucleo_ext: { title: "5. Núcleo Externo", props: "2891-5150km.", vzla: "Genera el campo magnético." },
+            nucleo_int: { title: "6. Núcleo Interno", props: "5150-6371km.", vzla: "Esfera sólida metálica." }
+        };
+
+        function openGeomodal(id) {
+            document.getElementById('modalTitle').innerText = geoData[id].title;
+            document.getElementById('modalProps').innerText = geoData[id].props;
+            document.getElementById('modalVzlaContext').innerText = geoData[id].vzla;
+            document.getElementById('geoModal').style.display = 'flex';
+        }
+    </script>
+</body>
+</html>
